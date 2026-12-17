@@ -8,21 +8,39 @@
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
   body { font-family: system-ui, sans-serif; background:#f4f6f9; color:#1c2430; margin:0; padding:16px; }
-  main { max-width:760px; margin:0 auto; }
+  main { max-width:820px; margin:0 auto; }
   h1 { font-size:1.4rem; margin:0 0 12px; }
+  h3 { font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; color:#64748b; margin:16px 0 6px; }
   .card { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px; margin-bottom:12px; }
   button { background:#2563eb; color:#fff; border:0; border-radius:8px; padding:10px 16px; font-size:1rem; cursor:pointer; margin:2px 0; }
   button.sec { background:#e5e9f0; color:#1c2430; }
-  input { width:100%; padding:8px; border:1px solid #c5cdd8; border-radius:6px; font-size:1rem; }
-  label { display:block; font-size:.85rem; margin:8px 0 4px; color:#4a5568; }
+  input[type=text], input[type=number], select { width:100%; padding:8px; border:1px solid #c5cdd8; border-radius:6px; font-size:1rem; background:#fff; color:#1c2430; }
+  input[type=checkbox] { width:auto; margin-right:6px; }
+  label { display:block; font-size:.85rem; margin:0 0 4px; color:#4a5568; }
   .row { display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap; }
   .ok { color:#15803d; } .warn { color:#b45309; font-weight:600; } .bad { color:#b91c1c; font-weight:600; }
   .muted { color:#64748b; font-size:.85rem; }
-  table { width:100%; border-collapse:collapse; margin-top:8px; }
-  td, th { text-align:left; padding:6px 4px; border-top:1px solid #edf0f4; font-size:.92rem; }
-  td:last-child { text-align:right; white-space:nowrap; }
   .hidden { display:none; }
   code { background:#eef1f6; padding:1px 5px; border-radius:4px; }
+  .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; align-items:end; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:12px; }
+  .tile { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:10px 12px; }
+  .tile b { display:block; font-size:1.2rem; margin:2px 0; }
+  .tile span { font-size:.78rem; color:#64748b; }
+  details.card { padding:0; }
+  summary { list-style:none; cursor:pointer; padding:12px 14px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  summary::-webkit-details-marker { display:none; }
+  summary::before { content:"▸"; color:#64748b; }
+  details[open] > summary::before { content:"▾"; }
+  .right { margin-left:auto; }
+  .body { padding:0 14px 14px; }
+  .badge { font-size:.72rem; padding:2px 8px; border-radius:999px; border:1px solid rgba(0,0,0,.1); }
+  .bar { height:6px; background:#e8ecf2; border-radius:3px; overflow:hidden; margin-top:4px; }
+  .bar i { display:block; height:100%; }
+  .bar i.ok { background:#22c55e; } .bar i.warn { background:#f59e0b; } .bar i.bad { background:#ef4444; } .bar i.info { background:#3b82f6; }
+  .ex, .st { margin:10px 0; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { background:#eef1f6; border-radius:999px; padding:3px 10px; font-size:.82rem; }
 </style>
 </head>
 <body>
@@ -32,7 +50,7 @@
   <div id="setup" class="card">
     <p class="muted">Einmalige Einrichtung: Im EVE-Entwicklerportal (developers.eveonline.com) eine Anwendung anlegen, Scope <b>esi-planets.manage_planets.v1</b>, Callback-URL exakt wie unten. Die Client-ID hier eintragen.</p>
     <label for="cid">Client-ID</label>
-    <input id="cid" placeholder="Client-ID aus dem Entwicklerportal" autocomplete="off">
+    <input id="cid" type="text" placeholder="Client-ID aus dem Entwicklerportal" autocomplete="off">
     <p class="muted">Callback-URL dieser Seite: <code id="cb"></code></p>
     <button id="login">Mit EVE anmelden</button>
   </div>
@@ -47,12 +65,29 @@
         <button id="logout" class="sec">Abmelden</button>
       </div>
     </div>
-    <div class="card">
-      <label for="warnh">Warnen, wenn ein Extraktor in weniger als ... Stunden abläuft</label>
-      <input id="warnh" type="number" min="1" value="6">
+
+    <div id="tiles" class="tiles"></div>
+
+    <div class="card controls">
+      <div>
+        <label for="warnh">Warnen unter ... Stunden</label>
+        <input id="warnh" type="number" min="1" value="6">
+      </div>
+      <div>
+        <label for="sort">Sortierung</label>
+        <select id="sort">
+          <option value="expiry">Nächster Ablauf</option>
+          <option value="name">Planetenname</option>
+          <option value="system">System</option>
+        </select>
+      </div>
+      <div>
+        <label><input id="only" type="checkbox">Nur dringende Planeten</label>
+      </div>
     </div>
+
     <div id="list"></div>
-    <p class="muted">Hinweis: Extraktoren lassen sich nur im Spielclient neu starten. Diese Seite zeigt dir, wann es Zeit ist. Die Seite aktualisiert sich alle 5 Minuten, solange sie offen ist.</p>
+    <p class="muted">Hinweis: Extraktoren lassen sich nur im Spielclient neu starten. Die Ablaufzeiten der Extraktoren sind exakt. Lagerbestände und Fabriken zeigen den Stand, den die Kolonie beim letzten Öffnen im Spiel hatte. Die Seite lädt alle 5 Minuten neu und rechnet die Restzeiten alle 30 Sekunden mit.</p>
   </div>
 </main>
 
@@ -66,12 +101,22 @@ $("cb").textContent = REDIRECT;
 
 function store(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 function load_(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
 $("cid").value = load_("cid") || "";
+$("warnh").value = load_("warnh") || "6";
+$("sort").value = load_("sort") || "expiry";
+$("only").checked = load_("only") === "1";
+
+let CACHE = null;
+try { CACHE = JSON.parse(load_("cache2") || "null"); } catch (e) {}
+if (!CACHE) CACHE = { types:{}, systems:{}, planets:{}, schematics:{} };
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const rand = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+const num = n => Math.round(n).toLocaleString("de-DE");
 
+/* ---------- Login ---------- */
 async function login() {
   const cid = $("cid").value.trim();
   if (!cid) return alert("Bitte Client-ID eintragen.");
@@ -113,30 +158,241 @@ function claims(jwt) { return JSON.parse(atob(jwt.split(".")[1].replace(/-/g,"+"
 
 async function esi(path, tok) {
   const r = await fetch(ESI + path, { headers:{ Authorization:"Bearer " + tok.access_token } });
+  if (r.status === 403) throw new Error("Kein Zugriff (403). Ist die Scope esi-planets.manage_planets.v1 freigegeben?");
+  if (r.status === 420 || r.status === 429) throw new Error("Zu viele Anfragen an ESI. Bitte später erneut versuchen.");
   if (!r.ok) throw new Error("ESI " + r.status + " bei " + path);
   return r.json();
 }
 
-async function resolveNames(ids) {
-  const names = {};
-  const list = [...new Set(ids)];
-  if (!list.length) return names;
-  try {
-    const r = await fetch(ESI + "/universe/names/", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(list) });
-    if (r.ok) (await r.json()).forEach(n => names[n.id] = n.name);
-  } catch (e) {}
-  return names;
+/* ---------- Namen und Stammdaten (öffentlich, gecacht) ---------- */
+async function ensure(kind, ids, pathFn, mapFn) {
+  const missing = [...new Set(ids)].filter(i => i != null && !(i in CACHE[kind]));
+  await Promise.all(missing.map(async i => {
+    try {
+      const r = await fetch(ESI + pathFn(i));
+      if (r.ok) CACHE[kind][i] = mapFn(await r.json());
+    } catch (e) {}
+  }));
+  if (missing.length) store("cache2", JSON.stringify(CACHE));
 }
 
+const tName = id => (CACHE.types[id] && CACHE.types[id].name) || ("Typ " + id);
+const pName = id => (CACHE.planets[id] && CACHE.planets[id].name) || ("Planet " + id);
+const sInfo = id => CACHE.systems[id] || { name:"System " + id, sec:null };
+
+/* ---------- Hilfsfunktionen ---------- */
 function fmt(ms) {
+  if (ms === null) return "kein Programm";
   if (ms <= 0) return "abgelaufen";
   const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000);
   return h >= 24 ? Math.floor(h / 24) + " T " + (h % 24) + " Std" : h + " Std " + m + " Min";
 }
+function fmtDur(sec) {
+  if (!sec) return "?";
+  if (sec >= 3600) return (Math.round(sec / 360) / 10).toString().replace(".", ",") + " Std";
+  return Math.round(sec / 60) + " Min";
+}
+function ago(ms) {
+  if (ms < 3600000) return "vor " + Math.max(1, Math.floor(ms / 60000)) + " Min";
+  if (ms < 86400000) return "vor " + Math.floor(ms / 3600000) + " Std";
+  return "vor " + Math.floor(ms / 86400000) + " Tagen";
+}
+const cls = (ms, warnMs) => (ms === null || ms <= 0) ? "bad" : ms < warnMs ? "warn" : "ok";
+const warnMs = () => (parseFloat($("warnh").value) || 6) * 3600000;
 
+const TYPE_COLORS = { temperate:"#dcfce7", barren:"#e7e5e4", oceanic:"#dbeafe", ice:"#e0f2fe", gas:"#fef9c3", lava:"#fee2e2", storm:"#ede9fe", plasma:"#fce7f3" };
+
+function kindOf(pin) {
+  if (pin.extractor_details) return "extractor";
+  if (pin.schematic_id || (pin.factory_details && pin.factory_details.schematic_id)) return "factory";
+  const n = tName(pin.type_id).toLowerCase();
+  if (n.includes("command")) return "cc";
+  if (n.includes("launchpad")) return "launchpad";
+  if (n.includes("storage")) return "storage";
+  return "other";
+}
+
+/* ---------- Auswertung pro Planet ---------- */
+function analyze(pl, now) {
+  const d = pl.d, ext = [], facMap = {}, sto = [];
+  const counts = { extractor:0, factory:0, storage:0, launchpad:0, cc:0, other:0 };
+  d.pins.forEach(pin => {
+    const kind = kindOf(pin);
+    counts[kind]++;
+    if (kind === "extractor") {
+      const e = pin.extractor_details;
+      const exp = pin.expiry_time ? Date.parse(pin.expiry_time) : null;
+      const inst = pin.install_time ? Date.parse(pin.install_time) : null;
+      const ms = exp === null ? null : exp - now;
+      const total = (exp !== null && inst !== null) ? exp - inst : null;
+      ext.push({
+        key: pl.id + ":" + pin.pin_id + ":" + (pin.expiry_time || "none"),
+        product: e.product_type_id ? tName(e.product_type_id) : "unbekannt",
+        ms, frac: (total > 0 && ms !== null) ? Math.max(0, Math.min(1, ms / total)) : null,
+        cycle: e.cycle_time, heads: (e.heads || []).length, qty: e.qty_per_cycle,
+        cyclesLeft: (ms > 0 && e.cycle_time) ? Math.floor(ms / 1000 / e.cycle_time) : 0
+      });
+    } else if (kind === "factory") {
+      const sid = pin.schematic_id || (pin.factory_details && pin.factory_details.schematic_id);
+      const s = CACHE.schematics[sid];
+      const nm = s ? s.name : "Schema " + sid;
+      if (!facMap[nm]) facMap[nm] = { n:0, cycle:s && s.cycle };
+      facMap[nm].n++;
+    } else if (kind === "cc" || kind === "launchpad" || kind === "storage") {
+      const t = CACHE.types[pin.type_id] || {};
+      let used = 0; const items = [];
+      (pin.contents || []).forEach(c => {
+        const ct = CACHE.types[c.type_id] || {};
+        used += c.amount * (ct.volume || 0);
+        items.push({ name:tName(c.type_id), amount:c.amount });
+      });
+      items.sort((a, b) => b.amount - a.amount);
+      sto.push({ name:t.name || "Lager", kind, cap:t.capacity || 0, used, items });
+    }
+  });
+  ext.sort((a, b) => (a.ms === null ? -Infinity : a.ms) - (b.ms === null ? -Infinity : b.ms));
+  const rg = {};
+  (d.routes || []).forEach(r => { const n = tName(r.content_type_id); rg[n] = (rg[n] || 0) + 1; });
+  const minMs = ext.length ? (ext[0].ms === null ? -1 : ext[0].ms) : null;
+  const w = warnMs();
+  return { ext, fac:facMap, sto, routes:rg, counts, minMs, urgent: ext.some(e => e.ms === null || e.ms < w) };
+}
+
+/* ---------- Anzeige ---------- */
+let STATE = null;
+const OPEN = new Set();
+let firstRender = true;
+
+function render() {
+  if (!STATE) return;
+  const now = Date.now(), w = warnMs();
+  const all = STATE.planets.map(pl => ({ pl, a:analyze(pl, now) }));
+
+  // Übersicht
+  let nExt = 0, nBad = 0, nWarn = 0, nPins = 0, next = null, last = null;
+  all.forEach(({ pl, a }) => {
+    nPins += pl.col.num_pins;
+    a.ext.forEach(e => {
+      nExt++;
+      if (e.ms === null || e.ms <= 0) nBad++;
+      else {
+        if (e.ms < w) nWarn++;
+        if (!next || e.ms < next.ms) next = { ms:e.ms, name:pName(pl.id) };
+        if (!last || e.ms > last.ms) last = { ms:e.ms, name:pName(pl.id) };
+      }
+    });
+  });
+  const tile = (label, value, sub, c) => "<div class='tile'><span>" + label + "</span><b class='" + (c || "") + "'>" + value + "</b><span>" + sub + "</span></div>";
+  $("tiles").innerHTML =
+    tile("Kolonien", all.length, num(nPins) + " Strukturen") +
+    tile("Extraktoren", nExt, nBad + " abgelaufen · " + nWarn + " bald", nBad ? "bad" : nWarn ? "warn" : "ok") +
+    tile("Nächster Ablauf", next ? fmt(next.ms) : "–", next ? esc(next.name) : "Kein laufender Extraktor", next ? cls(next.ms, w) : "") +
+    tile("Alle laufen bis", last ? fmt(last.ms) : "–", last ? esc(last.name) : "");
+
+  // Planetenliste
+  const sort = $("sort").value;
+  all.sort((x, y) => {
+    if (sort === "name") return pName(x.pl.id).localeCompare(pName(y.pl.id), "de");
+    if (sort === "system") return sInfo(x.pl.col.solar_system_id).name.localeCompare(sInfo(y.pl.col.solar_system_id).name, "de") || pName(x.pl.id).localeCompare(pName(y.pl.id), "de");
+    return (x.a.minMs === null ? Infinity : x.a.minMs) - (y.a.minMs === null ? Infinity : y.a.minMs);
+  });
+  const shown = $("only").checked ? all.filter(x => x.a.urgent) : all;
+
+  if (firstRender) {
+    all.forEach(x => { if (x.a.urgent) OPEN.add(String(x.pl.id)); });
+    firstRender = false;
+  }
+
+  const list = $("list");
+  if (!shown.length) {
+    list.innerHTML = "<div class='card muted'>" + (all.length ? "Aktuell ist nichts dringend." : "Keine Kolonien gefunden.") + "</div>";
+    return;
+  }
+  list.innerHTML = shown.map(({ pl, a }) => planetHtml(pl, a, now, w)).join("");
+}
+
+function planetHtml(pl, a, now, w) {
+  const col = pl.col, sys = sInfo(col.solar_system_id);
+  const secTxt = sys.sec === null ? "" : " · " + (Math.round(sys.sec * 10) / 10).toFixed(1);
+  const c = a.minMs === null ? "muted" : cls(a.minMs, w);
+  const upd = col.last_update ? ago(now - Date.parse(col.last_update)) : "unbekannt";
+
+  let h = "<details class='card' data-pid='" + pl.id + "'" + (OPEN.has(String(pl.id)) ? " open" : "") + "><summary>";
+  h += "<b>" + esc(pName(pl.id)) + "</b>";
+  h += "<span class='badge' style='background:" + (TYPE_COLORS[col.planet_type] || "#eef1f6") + "'>" + esc(col.planet_type) + "</span>";
+  h += "<span class='muted'>" + esc(sys.name) + secTxt + "</span>";
+  h += "<span class='right " + c + "'>" + (a.minMs === null ? "keine Extraktoren" : fmt(a.minMs)) + "</span></summary><div class='body'>";
+
+  h += "<div class='muted'>Command Center Stufe " + col.upgrade_level + " · Kolonie zuletzt im Spiel geöffnet " + upd + "</div>";
+
+  h += "<h3>Extraktoren</h3>";
+  if (!a.ext.length) h += "<div class='muted'>Keine Extraktoren vorhanden.</div>";
+  a.ext.forEach(e => {
+    const ec = cls(e.ms, w);
+    const pct = e.frac === null ? (e.ms > 0 ? 100 : 0) : Math.round(e.frac * 100);
+    h += "<div class='ex'><div class='row'><span>" + esc(e.product) +
+      " <span class='muted'>· " + e.heads + " Köpfe" + (e.qty ? " · " + num(e.qty) + "/Zyklus" : "") + " · Zyklus " + fmtDur(e.cycle) + (e.cyclesLeft ? " · noch " + e.cyclesLeft + " Zyklen" : "") + "</span></span>" +
+      "<span class='" + ec + "'>" + fmt(e.ms) + "</span></div><div class='bar'><i class='" + ec + "' style='width:" + pct + "%'></i></div></div>";
+  });
+
+  const facNames = Object.keys(a.fac);
+  if (facNames.length) {
+    h += "<h3>Fabriken</h3><div class='chips'>";
+    facNames.forEach(n => { h += "<span class='chip'>" + a.fac[n].n + "× " + esc(n) + (a.fac[n].cycle ? " · " + fmtDur(a.fac[n].cycle) : "") + "</span>"; });
+    h += "</div>";
+  }
+
+  if (a.sto.length) {
+    h += "<h3>Lager</h3>";
+    a.sto.forEach(s => {
+      const pct = s.cap ? Math.min(100, Math.round(s.used / s.cap * 100)) : null;
+      const bc = pct === null ? "info" : pct >= 90 ? "bad" : pct >= 70 ? "warn" : "ok";
+      h += "<div class='st'><div class='row'><span>" + esc(s.name) + "</span><span class='muted'>" + (pct === null ? "" : pct + " % · ") + num(s.used) + (s.cap ? " / " + num(s.cap) : "") + " m³</span></div>";
+      if (pct !== null) h += "<div class='bar'><i class='" + bc + "' style='width:" + pct + "%'></i></div>";
+      if (s.items.length) h += "<div class='muted' style='margin-top:4px'>" + s.items.slice(0, 8).map(i => esc(i.name) + " " + num(i.amount)).join(" · ") + (s.items.length > 8 ? " · …" : "") + "</div>";
+      h += "</div>";
+    });
+  }
+
+  const rn = Object.keys(a.routes);
+  if (rn.length) {
+    h += "<h3>Routen (" + (pl.d.routes || []).length + ")</h3><div class='chips'>";
+    rn.forEach(n => { h += "<span class='chip'>" + esc(n) + " ×" + a.routes[n] + "</span>"; });
+    h += "</div>";
+  }
+
+  const k = a.counts;
+  h += "<h3>Strukturen</h3><div class='muted'>" + [
+    k.extractor + " Extraktoren", k.factory + " Fabriken", k.launchpad + " Launchpads", k.storage + " Lager",
+    k.other ? k.other + " sonstige" : null, (pl.d.links || []).length + " Verbindungen"
+  ].filter(Boolean).join(" · ") + "</div>";
+
+  return h + "</div></details>";
+}
+
+/* ---------- Benachrichtigungen ---------- */
 const alerted = new Set();
-let busy = false;
+function checkAlerts() {
+  if (!STATE) return;
+  const now = Date.now(), w = warnMs();
+  let urgent = 0;
+  STATE.planets.forEach(pl => {
+    analyze(pl, now).ext.forEach(e => {
+      if (e.ms !== null && e.ms >= w) return;
+      urgent++;
+      if (alerted.has(e.key)) return;
+      alerted.add(e.key);
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(e.ms === null ? "Extraktor ohne Programm" : (e.ms <= 0 ? "Extraktor abgelaufen" : "Extraktor läuft bald ab"),
+          { body: pName(pl.id) + " · " + e.product + ": " + fmt(e.ms) });
+      }
+    });
+  });
+  document.title = (urgent ? "(" + urgent + ") " : "") + "PI-Wächter für EVE Online";
+}
 
+/* ---------- Laden ---------- */
+let busy = false;
 async function load() {
   if (busy) return;
   busy = true;
@@ -147,38 +403,33 @@ async function load() {
     const id = c.sub.split(":")[2];
     $("char").textContent = c.name;
     $("status").textContent = "Lade Kolonien ...";
-    const warnMs = (parseFloat($("warnh").value) || 6) * 3600000;
 
     const cols = await esi("/characters/" + id + "/planets/", tok);
-    const details = [];
-    for (const col of cols) details.push(await esi("/characters/" + id + "/planets/" + col.planet_id + "/", tok));
+    const details = await Promise.all(cols.map(col => esi("/characters/" + id + "/planets/" + col.planet_id + "/", tok)));
 
-    const ids = cols.map(c => c.planet_id);
-    details.forEach(d => d.pins.forEach(p => { if (p.extractor_details && p.extractor_details.product_type_id) ids.push(p.extractor_details.product_type_id); }));
-    const names = await resolveNames(ids);
-
-    const list = $("list");
-    list.innerHTML = "";
-    cols.forEach((col, i) => {
-      const ext = details[i].pins
-        .filter(p => p.extractor_details && p.expiry_time)
-        .map(p => ({ pin:p.pin_id, ms:new Date(p.expiry_time) - Date.now(), prod:p.extractor_details.product_type_id }))
-        .sort((a, b) => a.ms - b.ms);
-      const pname = names[col.planet_id] || ("Planet " + col.planet_id);
-      const rows = ext.map(e => {
-        const cls = e.ms <= 0 ? "bad" : e.ms < warnMs ? "warn" : "ok";
-        const key = col.planet_id + ":" + e.pin;
-        if (e.ms < warnMs && !alerted.has(key)) {
-          alerted.add(key);
-          if ("Notification" in window && Notification.permission === "granted") new Notification("Extraktor läuft bald ab", { body: pname + ": " + fmt(e.ms) });
-        }
-        return "<tr><td>" + esc(names[e.prod] || "Extraktor") + "</td><td class='" + cls + "'>" + fmt(e.ms) + "</td></tr>";
-      }).join("");
-      const card = document.createElement("div");
-      card.className = "card";
-      card.innerHTML = "<div class='row'><b>" + esc(pname) + "</b><span class='muted'>" + esc(col.planet_type) + " · Stufe " + col.upgrade_level + " · " + col.num_pins + " Strukturen</span></div><table>" + (rows || "<tr><td class='muted'>Keine aktiven Extraktoren</td></tr>") + "</table>";
-      list.appendChild(card);
+    const typeIds = [], schemIds = [];
+    details.forEach(d => {
+      d.pins.forEach(p => {
+        typeIds.push(p.type_id);
+        (p.contents || []).forEach(x => typeIds.push(x.type_id));
+        if (p.extractor_details && p.extractor_details.product_type_id) typeIds.push(p.extractor_details.product_type_id);
+        const sid = p.schematic_id || (p.factory_details && p.factory_details.schematic_id);
+        if (sid) schemIds.push(sid);
+      });
+      (d.routes || []).forEach(r => typeIds.push(r.content_type_id));
     });
+
+    $("status").textContent = "Lade Namen und Details ...";
+    await Promise.all([
+      ensure("types", typeIds, i => "/universe/types/" + i + "/", j => ({ name:j.name, volume:j.volume || 0, capacity:j.capacity || 0 })),
+      ensure("systems", cols.map(x => x.solar_system_id), i => "/universe/systems/" + i + "/", j => ({ name:j.name, sec:j.security_status })),
+      ensure("planets", cols.map(x => x.planet_id), i => "/universe/planets/" + i + "/", j => ({ name:j.name })),
+      ensure("schematics", schemIds, i => "/universe/schematics/" + i + "/", j => ({ name:j.schematic_name, cycle:j.cycle_time }))
+    ]);
+
+    STATE = { planets: cols.map((col, i) => ({ id:col.planet_id, col, d:details[i] })) };
+    render();
+    checkAlerts();
     $("status").textContent = cols.length + " Kolonien · Stand " + new Date().toLocaleTimeString("de-DE");
   } catch (e) {
     $("status").textContent = e.message;
@@ -187,10 +438,19 @@ async function load() {
   }
 }
 
+/* ---------- Start ---------- */
 $("login").onclick = login;
 $("refresh").onclick = load;
 $("notify").onclick = () => { if ("Notification" in window) Notification.requestPermission(); };
 $("logout").onclick = () => { store("tok", null); location.reload(); };
+$("warnh").onchange = () => { store("warnh", $("warnh").value); render(); checkAlerts(); };
+$("sort").onchange = () => { store("sort", $("sort").value); render(); };
+$("only").onchange = () => { store("only", $("only").checked ? "1" : "0"); render(); };
+$("list").addEventListener("toggle", e => {
+  const pid = e.target.dataset && e.target.dataset.pid;
+  if (!pid) return;
+  e.target.open ? OPEN.add(pid) : OPEN.delete(pid);
+}, true);
 
 (async () => {
   try { await handleCallback(); } catch (e) { alert(e.message); }
@@ -199,6 +459,7 @@ $("logout").onclick = () => { store("tok", null); location.reload(); };
     $("app").classList.remove("hidden");
     load();
     setInterval(load, 5 * 60 * 1000);
+    setInterval(() => { render(); checkAlerts(); }, 30 * 1000);
   }
 })();
 </script>

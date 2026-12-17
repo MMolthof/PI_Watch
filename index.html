@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PI-Wächter für EVE Online</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; background:#f4f6f9; color:#1c2430; margin:0; padding:16px; }
+  main { max-width:760px; margin:0 auto; }
+  h1 { font-size:1.4rem; margin:0 0 12px; }
+  .card { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px; margin-bottom:12px; }
+  button { background:#2563eb; color:#fff; border:0; border-radius:8px; padding:10px 16px; font-size:1rem; cursor:pointer; margin:2px 0; }
+  button.sec { background:#e5e9f0; color:#1c2430; }
+  input { width:100%; padding:8px; border:1px solid #c5cdd8; border-radius:6px; font-size:1rem; }
+  label { display:block; font-size:.85rem; margin:8px 0 4px; color:#4a5568; }
+  .row { display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ok { color:#15803d; } .warn { color:#b45309; font-weight:600; } .bad { color:#b91c1c; font-weight:600; }
+  .muted { color:#64748b; font-size:.85rem; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; }
+  td, th { text-align:left; padding:6px 4px; border-top:1px solid #edf0f4; font-size:.92rem; }
+  td:last-child { text-align:right; white-space:nowrap; }
+  .hidden { display:none; }
+  code { background:#eef1f6; padding:1px 5px; border-radius:4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PI-Wächter für EVE Online</h1>
+
+  <div id="setup" class="card">
+    <p class="muted">Einmalige Einrichtung: Im EVE-Entwicklerportal (developers.eveonline.com) eine Anwendung anlegen, Scope <b>esi-planets.manage_planets.v1</b>, Callback-URL exakt wie unten. Die Client-ID hier eintragen.</p>
+    <label for="cid">Client-ID</label>
+    <input id="cid" placeholder="Client-ID aus dem Entwicklerportal" autocomplete="off">
+    <p class="muted">Callback-URL dieser Seite: <code id="cb"></code></p>
+    <button id="login">Mit EVE anmelden</button>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="card">
+      <div><b id="char"></b></div>
+      <div class="muted" id="status"></div>
+      <div style="margin-top:8px">
+        <button id="refresh">Aktualisieren</button>
+        <button id="notify" class="sec">Benachrichtigungen</button>
+        <button id="logout" class="sec">Abmelden</button>
+      </div>
+    </div>
+    <div class="card">
+      <label for="warnh">Warnen, wenn ein Extraktor in weniger als ... Stunden abläuft</label>
+      <input id="warnh" type="number" min="1" value="6">
+    </div>
+    <div id="list"></div>
+    <p class="muted">Hinweis: Extraktoren lassen sich nur im Spielclient neu starten. Diese Seite zeigt dir, wann es Zeit ist. Die Seite aktualisiert sich alle 5 Minuten, solange sie offen ist.</p>
+  </div>
+</main>
+
+<script>
+const SSO = "https://login.eveonline.com/v2/oauth";
+const ESI = "https://esi.evetech.net/latest";
+const SCOPE = "esi-planets.manage_planets.v1";
+const REDIRECT = location.origin + location.pathname;
+const $ = id => document.getElementById(id);
+$("cb").textContent = REDIRECT;
+
+function store(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+function load_(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+$("cid").value = load_("cid") || "";
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const rand = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+
+async function login() {
+  const cid = $("cid").value.trim();
+  if (!cid) return alert("Bitte Client-ID eintragen.");
+  store("cid", cid);
+  const verifier = rand();
+  const challenge = b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  const state = rand();
+  sessionStorage.setItem("verifier", verifier);
+  sessionStorage.setItem("state", state);
+  const p = new URLSearchParams({ response_type:"code", redirect_uri:REDIRECT, client_id:cid, scope:SCOPE, code_challenge:challenge, code_challenge_method:"S256", state });
+  location.href = SSO + "/authorize?" + p;
+}
+
+async function tokenRequest(params) {
+  const r = await fetch(SSO + "/token", { method:"POST", headers:{ "Content-Type":"application/x-www-form-urlencoded" }, body:new URLSearchParams(params) });
+  if (!r.ok) throw new Error("Token-Fehler " + r.status);
+  const t = await r.json();
+  t.expires_at = Date.now() + (t.expires_in - 30) * 1000;
+  store("tok", JSON.stringify(t));
+  return t;
+}
+
+async function handleCallback() {
+  const q = new URLSearchParams(location.search);
+  if (!q.get("code")) return;
+  if (q.get("state") !== sessionStorage.getItem("state")) throw new Error("Ungültiger Login-Status.");
+  await tokenRequest({ grant_type:"authorization_code", code:q.get("code"), client_id:load_("cid"), code_verifier:sessionStorage.getItem("verifier") });
+  history.replaceState({}, "", REDIRECT);
+}
+
+async function getToken() {
+  let t = JSON.parse(load_("tok") || "null");
+  if (!t) return null;
+  if (Date.now() > t.expires_at) t = await tokenRequest({ grant_type:"refresh_token", refresh_token:t.refresh_token, client_id:load_("cid") });
+  return t;
+}
+
+function claims(jwt) { return JSON.parse(atob(jwt.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))); }
+
+async function esi(path, tok) {
+  const r = await fetch(ESI + path, { headers:{ Authorization:"Bearer " + tok.access_token } });
+  if (!r.ok) throw new Error("ESI " + r.status + " bei " + path);
+  return r.json();
+}
+
+async function resolveNames(ids) {
+  const names = {};
+  const list = [...new Set(ids)];
+  if (!list.length) return names;
+  try {
+    const r = await fetch(ESI + "/universe/names/", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(list) });
+    if (r.ok) (await r.json()).forEach(n => names[n.id] = n.name);
+  } catch (e) {}
+  return names;
+}
+
+function fmt(ms) {
+  if (ms <= 0) return "abgelaufen";
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000);
+  return h >= 24 ? Math.floor(h / 24) + " T " + (h % 24) + " Std" : h + " Std " + m + " Min";
+}
+
+const alerted = new Set();
+let busy = false;
+
+async function load() {
+  if (busy) return;
+  busy = true;
+  try {
+    const tok = await getToken();
+    if (!tok) return;
+    const c = claims(tok.access_token);
+    const id = c.sub.split(":")[2];
+    $("char").textContent = c.name;
+    $("status").textContent = "Lade Kolonien ...";
+    const warnMs = (parseFloat($("warnh").value) || 6) * 3600000;
+
+    const cols = await esi("/characters/" + id + "/planets/", tok);
+    const details = [];
+    for (const col of cols) details.push(await esi("/characters/" + id + "/planets/" + col.planet_id + "/", tok));
+
+    const ids = cols.map(c => c.planet_id);
+    details.forEach(d => d.pins.forEach(p => { if (p.extractor_details && p.extractor_details.product_type_id) ids.push(p.extractor_details.product_type_id); }));
+    const names = await resolveNames(ids);
+
+    const list = $("list");
+    list.innerHTML = "";
+    cols.forEach((col, i) => {
+      const ext = details[i].pins
+        .filter(p => p.extractor_details && p.expiry_time)
+        .map(p => ({ pin:p.pin_id, ms:new Date(p.expiry_time) - Date.now(), prod:p.extractor_details.product_type_id }))
+        .sort((a, b) => a.ms - b.ms);
+      const pname = names[col.planet_id] || ("Planet " + col.planet_id);
+      const rows = ext.map(e => {
+        const cls = e.ms <= 0 ? "bad" : e.ms < warnMs ? "warn" : "ok";
+        const key = col.planet_id + ":" + e.pin;
+        if (e.ms < warnMs && !alerted.has(key)) {
+          alerted.add(key);
+          if ("Notification" in window && Notification.permission === "granted") new Notification("Extraktor läuft bald ab", { body: pname + ": " + fmt(e.ms) });
+        }
+        return "<tr><td>" + esc(names[e.prod] || "Extraktor") + "</td><td class='" + cls + "'>" + fmt(e.ms) + "</td></tr>";
+      }).join("");
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = "<div class='row'><b>" + esc(pname) + "</b><span class='muted'>" + esc(col.planet_type) + " · Stufe " + col.upgrade_level + " · " + col.num_pins + " Strukturen</span></div><table>" + (rows || "<tr><td class='muted'>Keine aktiven Extraktoren</td></tr>") + "</table>";
+      list.appendChild(card);
+    });
+    $("status").textContent = cols.length + " Kolonien · Stand " + new Date().toLocaleTimeString("de-DE");
+  } catch (e) {
+    $("status").textContent = e.message;
+  } finally {
+    busy = false;
+  }
+}
+
+$("login").onclick = login;
+$("refresh").onclick = load;
+$("notify").onclick = () => { if ("Notification" in window) Notification.requestPermission(); };
+$("logout").onclick = () => { store("tok", null); location.reload(); };
+
+(async () => {
+  try { await handleCallback(); } catch (e) { alert(e.message); }
+  if (load_("tok")) {
+    $("setup").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    load();
+    setInterval(load, 5 * 60 * 1000);
+  }
+})();
+</script>
+</body>
+</html>

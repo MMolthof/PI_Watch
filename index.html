@@ -5,42 +5,71 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PI-Wächter für EVE Online</title>
 <style>
-  :root { color-scheme: light; }
+  :root {
+    color-scheme: light;
+    --bg:#f4f6f9; --card:#ffffff; --bd:#dde3ea; --tx:#1c2430; --mut:#64748b; --chip:#eef1f6; --bar:#e8ecf2;
+    --ok:#15803d; --warn:#b45309; --bad:#b91c1c; --inp:#ffffff; --code:#eef1f6;
+    --h-hi:#e3f3e8; --h-lo:#fbeed8; --h-null:#f9e1e1; --icbg:#f1f4f8; --icbd:#cfd7e1;
+  }
+  body.dark {
+    color-scheme: dark;
+    --bg:#0e1217; --card:#161b22; --bd:#2a323d; --tx:#d5dbe3; --mut:#8a96a6; --chip:#232b35; --bar:#2a323d;
+    --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; --inp:#1b2129; --code:#232b35;
+    --h-hi:#1d3a2a; --h-lo:#47340f; --h-null:#4a1f24; --icbg:#1d242d; --icbd:#34404d;
+  }
   * { box-sizing: border-box; }
-  body { font-family: system-ui, sans-serif; background:#f4f6f9; color:#1c2430; margin:0; padding:16px; }
-  main { max-width:820px; margin:0 auto; }
+  body { font-family: system-ui, sans-serif; background:var(--bg); color:var(--tx); margin:0; padding:16px; }
+  main { max-width:860px; margin:0 auto; }
   h1 { font-size:1.4rem; margin:0 0 12px; }
-  h3 { font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; color:#64748b; margin:16px 0 6px; }
-  .card { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px; margin-bottom:12px; }
+  h3 { font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; color:var(--mut); margin:16px 0 6px; }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:14px; margin-bottom:12px; }
   button { background:#2563eb; color:#fff; border:0; border-radius:8px; padding:10px 16px; font-size:1rem; cursor:pointer; margin:2px 0; }
-  button.sec { background:#e5e9f0; color:#1c2430; }
-  input[type=text], input[type=number], select { width:100%; padding:8px; border:1px solid #c5cdd8; border-radius:6px; font-size:1rem; background:#fff; color:#1c2430; }
+  button.sec { background:var(--chip); color:var(--tx); }
+  input[type=text], input[type=number], select { width:100%; padding:8px; border:1px solid var(--bd); border-radius:6px; font-size:1rem; background:var(--inp); color:var(--tx); }
   input[type=checkbox] { width:auto; margin-right:6px; }
-  label { display:block; font-size:.85rem; margin:0 0 4px; color:#4a5568; }
+  label { display:block; font-size:.85rem; margin:0 0 4px; color:var(--mut); }
   .row { display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap; }
-  .ok { color:#15803d; } .warn { color:#b45309; font-weight:600; } .bad { color:#b91c1c; font-weight:600; }
-  .muted { color:#64748b; font-size:.85rem; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); font-weight:600; } .bad { color:var(--bad); font-weight:600; }
+  .muted { color:var(--mut); font-size:.85rem; }
   .hidden { display:none; }
-  code { background:#eef1f6; padding:1px 5px; border-radius:4px; }
-  .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; align-items:end; }
+  code { background:var(--code); padding:1px 5px; border-radius:4px; }
+  .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; align-items:end; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:12px; }
-  .tile { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:10px 12px; }
+  .tile { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:10px 12px; }
   .tile b { display:block; font-size:1.2rem; margin:2px 0; }
-  .tile span { font-size:.78rem; color:#64748b; }
-  details.card { padding:0; }
-  summary { list-style:none; cursor:pointer; padding:12px 14px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .tile span { font-size:.78rem; color:var(--mut); }
+
+  /* Planetenzeile im Stil des EVE-Fensters */
+  details.card { padding:0; overflow:hidden; }
+  summary { list-style:none; cursor:pointer; padding:10px; display:flex; gap:12px; align-items:stretch; }
   summary::-webkit-details-marker { display:none; }
-  summary::before { content:"▸"; color:#64748b; }
-  details[open] > summary::before { content:"▾"; }
-  .right { margin-left:auto; }
-  .body { padding:0 14px 14px; }
-  .badge { font-size:.72rem; padding:2px 8px; border-radius:999px; border:1px solid rgba(0,0,0,.1); }
-  .bar { height:6px; background:#e8ecf2; border-radius:3px; overflow:hidden; margin-top:4px; }
+  .pimg { flex:0 0 72px; height:72px; border-radius:6px; overflow:hidden; background:radial-gradient(circle at 35% 35%, var(--pc), #111 130%); border:1px solid var(--bd); }
+  .pimg img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pmain { flex:1; min-width:0; }
+  .hdr { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; padding:5px 10px; border-radius:4px; border:1px solid var(--bd); }
+  .hdr.hi { background:var(--h-hi); } .hdr.lo { background:var(--h-lo); } .hdr.nu { background:var(--h-null); }
+  .hdr .sec { font-weight:700; font-variant-numeric:tabular-nums; }
+  .hdr .sec.hi { color:var(--ok); } .hdr .sec.lo { color:var(--warn); } .hdr .sec.nu { color:var(--bad); }
+  .hdr .right { margin-left:auto; font-size:.9rem; }
+  .groups { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:8px; }
+  .grp { display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .gl { font-size:.62rem; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); }
+  .icons { display:flex; gap:5px; flex-wrap:wrap; align-items:flex-start; }
+  .ic { display:flex; flex-direction:column; align-items:center; width:44px; }
+  .ic img, .ic .noimg { width:34px; height:34px; border-radius:4px; background:var(--icbg); border:1px solid var(--icbd); display:block; }
+  .ic .noimg { font-size:.7rem; display:flex; align-items:center; justify-content:center; color:var(--mut); }
+  .ic .t { font-size:.68rem; margin-top:2px; white-space:nowrap; color:var(--mut); font-variant-numeric:tabular-nums; }
+  .ic .t.ok { color:var(--ok); } .ic .t.warn { color:var(--warn); } .ic .t.bad { color:var(--bad); }
+  .more { align-self:center; font-size:.75rem; color:var(--mut); }
+  details[open] > summary { border-bottom:1px solid var(--bd); }
+  .body { padding:2px 14px 14px; }
+
+  .bar { height:6px; background:var(--bar); border-radius:3px; overflow:hidden; margin-top:4px; }
   .bar i { display:block; height:100%; }
   .bar i.ok { background:#22c55e; } .bar i.warn { background:#f59e0b; } .bar i.bad { background:#ef4444; } .bar i.info { background:#3b82f6; }
   .ex, .st { margin:10px 0; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; }
-  .chip { background:#eef1f6; border-radius:999px; padding:3px 10px; font-size:.82rem; }
+  .chip { background:var(--chip); border-radius:999px; padding:3px 10px; font-size:.82rem; }
 </style>
 </head>
 <body>
@@ -82,18 +111,26 @@
         </select>
       </div>
       <div>
+        <label for="theme">Design</label>
+        <select id="theme">
+          <option value="light">Hell</option>
+          <option value="dark">EVE-Dunkel</option>
+        </select>
+      </div>
+      <div>
         <label><input id="only" type="checkbox">Nur dringende Planeten</label>
       </div>
     </div>
 
     <div id="list"></div>
-    <p class="muted">Hinweis: Extraktoren lassen sich nur im Spielclient neu starten. Die Ablaufzeiten der Extraktoren sind exakt. Lagerbestände und Fabriken zeigen den Stand, den die Kolonie beim letzten Öffnen im Spiel hatte. Die Seite lädt alle 5 Minuten neu und rechnet die Restzeiten alle 30 Sekunden mit.</p>
+    <p class="muted">Tippe auf einen Planeten für alle Details. Extraktoren lassen sich nur im Spielclient neu starten. Die Ablaufzeiten der Extraktoren sind exakt. Lagerbestände und Fabriken zeigen den Stand, den die Kolonie beim letzten Öffnen im Spiel hatte. Die Seite lädt alle 5 Minuten neu und rechnet die Restzeiten alle 30 Sekunden mit.</p>
   </div>
 </main>
 
 <script>
 const SSO = "https://login.eveonline.com/v2/oauth";
 const ESI = "https://esi.evetech.net/latest";
+const IMG = "https://images.evetech.net/types/";
 const SCOPE = "esi-planets.manage_planets.v1";
 const REDIRECT = location.origin + location.pathname;
 const $ = id => document.getElementById(id);
@@ -105,16 +142,21 @@ function load_(k) { try { return localStorage.getItem(k); } catch (e) { return n
 $("cid").value = load_("cid") || "";
 $("warnh").value = load_("warnh") || "6";
 $("sort").value = load_("sort") || "expiry";
+$("theme").value = load_("theme") || "light";
 $("only").checked = load_("only") === "1";
+function applyTheme() { document.body.classList.toggle("dark", $("theme").value === "dark"); }
+applyTheme();
 
 let CACHE = null;
 try { CACHE = JSON.parse(load_("cache2") || "null"); } catch (e) {}
-if (!CACHE) CACHE = { types:{}, systems:{}, planets:{}, schematics:{} };
+if (!CACHE) CACHE = { types:{}, systems:{}, planets:{}, schematics:{}, names:{} };
+if (!CACHE.names) CACHE.names = {};
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const rand = () => b64(crypto.getRandomValues(new Uint8Array(32)));
 const num = n => Math.round(n).toLocaleString("de-DE");
+const numK = n => n >= 10000 ? Math.round(n / 1000) + "k" : n >= 1000 ? (Math.round(n / 100) / 10).toString().replace(".", ",") + "k" : String(Math.round(n));
 
 /* ---------- Login ---------- */
 async function login() {
@@ -176,6 +218,21 @@ async function ensure(kind, ids, pathFn, mapFn) {
   if (missing.length) store("cache2", JSON.stringify(CACHE));
 }
 
+// Schema-Namen (z. B. "Coolant") in Typ-IDs auflösen, damit das Produkt-Symbol angezeigt werden kann
+async function ensureNames(names) {
+  const missing = [...new Set(names)].filter(n => n && !(n in CACHE.names));
+  if (!missing.length) return;
+  try {
+    const r = await fetch(ESI + "/universe/ids/", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(missing) });
+    if (r.ok) {
+      const j = await r.json();
+      (j.inventory_types || []).forEach(t => { CACHE.names[t.name] = t.id; });
+      missing.forEach(n => { if (!(n in CACHE.names)) CACHE.names[n] = 0; });
+      store("cache2", JSON.stringify(CACHE));
+    }
+  } catch (e) {}
+}
+
 const tName = id => (CACHE.types[id] && CACHE.types[id].name) || ("Typ " + id);
 const pName = id => (CACHE.planets[id] && CACHE.planets[id].name) || ("Planet " + id);
 const sInfo = id => CACHE.systems[id] || { name:"System " + id, sec:null };
@@ -186,6 +243,13 @@ function fmt(ms) {
   if (ms <= 0) return "abgelaufen";
   const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000);
   return h >= 24 ? Math.floor(h / 24) + " T " + (h % 24) + " Std" : h + " Std " + m + " Min";
+}
+function fmtShort(ms) {
+  if (ms === null) return "–";
+  if (ms <= 0) return "0";
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000);
+  if (h < 1) return m + " Min";
+  return h < 48 ? h + " Std" : Math.floor(h / 24) + " T";
 }
 function fmtDur(sec) {
   if (!sec) return "?";
@@ -199,8 +263,10 @@ function ago(ms) {
 }
 const cls = (ms, warnMs) => (ms === null || ms <= 0) ? "bad" : ms < warnMs ? "warn" : "ok";
 const warnMs = () => (parseFloat($("warnh").value) || 6) * 3600000;
+const secClass = s => s === null ? "nu" : s >= 0.45 ? "hi" : s > 0 ? "lo" : "nu";
 
-const TYPE_COLORS = { temperate:"#dcfce7", barren:"#e7e5e4", oceanic:"#dbeafe", ice:"#e0f2fe", gas:"#fef9c3", lava:"#fee2e2", storm:"#ede9fe", plasma:"#fce7f3" };
+const PLANET_TYPE_ID = { temperate:11, ice:12, gas:13, oceanic:2014, lava:2015, barren:2016, storm:2017, plasma:2063 };
+const PLANET_COLOR = { temperate:"#4f9d6a", ice:"#7dd3fc", gas:"#d9b44a", oceanic:"#2563eb", lava:"#c2410c", barren:"#a8896b", storm:"#7c6bd6", plasma:"#d946a6" };
 
 function kindOf(pin) {
   if (pin.extractor_details) return "extractor";
@@ -212,9 +278,16 @@ function kindOf(pin) {
   return "other";
 }
 
+function icon(tid, title, sub, subCls) {
+  const inner = tid
+    ? "<img src='" + IMG + tid + "/icon?size=64' width='34' height='34' alt='' loading='lazy' onerror=\"this.style.visibility='hidden'\">"
+    : "<span class='noimg'>" + esc(title.slice(0, 2)) + "</span>";
+  return "<div class='ic' title='" + esc(title) + "'>" + inner + (sub ? "<span class='t " + (subCls || "") + "'>" + esc(sub) + "</span>" : "") + "</div>";
+}
+
 /* ---------- Auswertung pro Planet ---------- */
 function analyze(pl, now) {
-  const d = pl.d, ext = [], facMap = {}, sto = [];
+  const d = pl.d, ext = [], facMap = {}, sto = [], totals = {};
   const counts = { extractor:0, factory:0, storage:0, launchpad:0, cc:0, other:0 };
   d.pins.forEach(pin => {
     const kind = kindOf(pin);
@@ -227,6 +300,7 @@ function analyze(pl, now) {
       const total = (exp !== null && inst !== null) ? exp - inst : null;
       ext.push({
         key: pl.id + ":" + pin.pin_id + ":" + (pin.expiry_time || "none"),
+        pid: e.product_type_id || 0,
         product: e.product_type_id ? tName(e.product_type_id) : "unbekannt",
         ms, frac: (total > 0 && ms !== null) ? Math.max(0, Math.min(1, ms / total)) : null,
         cycle: e.cycle_time, heads: (e.heads || []).length, qty: e.qty_per_cycle,
@@ -236,7 +310,7 @@ function analyze(pl, now) {
       const sid = pin.schematic_id || (pin.factory_details && pin.factory_details.schematic_id);
       const s = CACHE.schematics[sid];
       const nm = s ? s.name : "Schema " + sid;
-      if (!facMap[nm]) facMap[nm] = { n:0, cycle:s && s.cycle };
+      if (!facMap[nm]) facMap[nm] = { n:0, cycle:s && s.cycle, tid:CACHE.names[nm] || 0 };
       facMap[nm].n++;
     } else if (kind === "cc" || kind === "launchpad" || kind === "storage") {
       const t = CACHE.types[pin.type_id] || {};
@@ -245,6 +319,7 @@ function analyze(pl, now) {
         const ct = CACHE.types[c.type_id] || {};
         used += c.amount * (ct.volume || 0);
         items.push({ name:tName(c.type_id), amount:c.amount });
+        totals[c.type_id] = (totals[c.type_id] || 0) + c.amount;
       });
       items.sort((a, b) => b.amount - a.amount);
       sto.push({ name:t.name || "Lager", kind, cap:t.capacity || 0, used, items });
@@ -253,9 +328,10 @@ function analyze(pl, now) {
   ext.sort((a, b) => (a.ms === null ? -Infinity : a.ms) - (b.ms === null ? -Infinity : b.ms));
   const rg = {};
   (d.routes || []).forEach(r => { const n = tName(r.content_type_id); rg[n] = (rg[n] || 0) + 1; });
+  const stoTotals = Object.keys(totals).map(id => ({ id:+id, name:tName(+id), amount:totals[id] })).sort((a, b) => b.amount - a.amount);
   const minMs = ext.length ? (ext[0].ms === null ? -1 : ext[0].ms) : null;
   const w = warnMs();
-  return { ext, fac:facMap, sto, routes:rg, counts, minMs, urgent: ext.some(e => e.ms === null || e.ms < w) };
+  return { ext, fac:facMap, sto, stoTotals, routes:rg, counts, minMs, urgent: ext.some(e => e.ms === null || e.ms < w) };
 }
 
 /* ---------- Anzeige ---------- */
@@ -284,7 +360,7 @@ function render() {
   });
   const tile = (label, value, sub, c) => "<div class='tile'><span>" + label + "</span><b class='" + (c || "") + "'>" + value + "</b><span>" + sub + "</span></div>";
   $("tiles").innerHTML =
-    tile("Kolonien", all.length, num(nPins) + " Strukturen") +
+    tile("Kolonien", all.length, num(nPins) + " Installationen") +
     tile("Extraktoren", nExt, nBad + " abgelaufen · " + nWarn + " bald", nBad ? "bad" : nWarn ? "warn" : "ok") +
     tile("Nächster Ablauf", next ? fmt(next.ms) : "–", next ? esc(next.name) : "Kein laufender Extraktor", next ? cls(next.ms, w) : "") +
     tile("Alle laufen bis", last ? fmt(last.ms) : "–", last ? esc(last.name) : "");
@@ -292,8 +368,8 @@ function render() {
   // Planetenliste
   const sort = $("sort").value;
   all.sort((x, y) => {
-    if (sort === "name") return pName(x.pl.id).localeCompare(pName(y.pl.id), "de");
-    if (sort === "system") return sInfo(x.pl.col.solar_system_id).name.localeCompare(sInfo(y.pl.col.solar_system_id).name, "de") || pName(x.pl.id).localeCompare(pName(y.pl.id), "de");
+    if (sort === "name") return pName(x.pl.id).localeCompare(pName(y.pl.id), "de", { numeric:true });
+    if (sort === "system") return sInfo(x.pl.col.solar_system_id).name.localeCompare(sInfo(y.pl.col.solar_system_id).name, "de") || pName(x.pl.id).localeCompare(pName(y.pl.id), "de", { numeric:true });
     return (x.a.minMs === null ? Infinity : x.a.minMs) - (y.a.minMs === null ? Infinity : y.a.minMs);
   });
   const shown = $("only").checked ? all.filter(x => x.a.urgent) : all;
@@ -313,17 +389,35 @@ function render() {
 
 function planetHtml(pl, a, now, w) {
   const col = pl.col, sys = sInfo(col.solar_system_id);
-  const secTxt = sys.sec === null ? "" : " · " + (Math.round(sys.sec * 10) / 10).toFixed(1);
+  const sc = secClass(sys.sec);
+  const secTxt = sys.sec === null ? "–" : (Math.round(sys.sec * 10) / 10).toFixed(1);
+  const ptype = col.planet_type || "";
+  const ptxt = ptype ? ptype.charAt(0).toUpperCase() + ptype.slice(1) : "?";
   const c = a.minMs === null ? "muted" : cls(a.minMs, w);
   const upd = col.last_update ? ago(now - Date.parse(col.last_update)) : "unbekannt";
+  const pimg = PLANET_TYPE_ID[ptype] ? "<img src='" + IMG + PLANET_TYPE_ID[ptype] + "/icon?size=128' alt='' loading='lazy' onerror=\"this.style.visibility='hidden'\">" : "";
+
+  // Symbolgruppen wie im Spiel: Extraktion, Produktion, Lager
+  const extCells = a.ext.slice(0, 8).map(e => icon(e.pid, e.product + " · " + fmt(e.ms), fmtShort(e.ms), cls(e.ms, w))).join("") +
+    (a.ext.length > 8 ? "<span class='more'>+" + (a.ext.length - 8) + "</span>" : "");
+  const facNames = Object.keys(a.fac);
+  const facCells = facNames.slice(0, 8).map(n => icon(a.fac[n].tid, n + " · " + a.fac[n].n + "×", "×" + a.fac[n].n, "")).join("") +
+    (facNames.length > 8 ? "<span class='more'>+" + (facNames.length - 8) + "</span>" : "");
+  const stoCells = a.stoTotals.slice(0, 6).map(s => icon(s.id, s.name + " " + num(s.amount), numK(s.amount), "")).join("") +
+    (a.stoTotals.length > 6 ? "<span class='more'>+" + (a.stoTotals.length - 6) + "</span>" : "");
+  const grp = (label, cells, empty) => "<div class='grp'><span class='gl'>" + label + "</span><div class='icons'>" + (cells || "<span class='muted'>" + empty + "</span>") + "</div></div>";
 
   let h = "<details class='card' data-pid='" + pl.id + "'" + (OPEN.has(String(pl.id)) ? " open" : "") + "><summary>";
+  h += "<div class='pimg' style='--pc:" + (PLANET_COLOR[ptype] || "#64748b") + "'>" + pimg + "</div>";
+  h += "<div class='pmain'><div class='hdr " + sc + "'>";
+  h += "<span class='sec " + sc + "'>" + secTxt + "</span>";
   h += "<b>" + esc(pName(pl.id)) + "</b>";
-  h += "<span class='badge' style='background:" + (TYPE_COLORS[col.planet_type] || "#eef1f6") + "'>" + esc(col.planet_type) + "</span>";
-  h += "<span class='muted'>" + esc(sys.name) + secTxt + "</span>";
-  h += "<span class='right " + c + "'>" + (a.minMs === null ? "keine Extraktoren" : fmt(a.minMs)) + "</span></summary><div class='body'>";
+  h += "<span>- " + esc(ptxt) + " - " + col.num_pins + " Installationen</span>";
+  h += "<span class='right " + c + "'>" + (a.minMs === null ? "" : fmt(a.minMs)) + "</span></div>";
+  h += "<div class='groups'>" + grp("Extraktion", extCells, "–") + grp("Produktion", facCells, "–") + grp("Lager", stoCells, "leer") + "</div>";
+  h += "</div></summary><div class='body'>";
 
-  h += "<div class='muted'>Command Center Stufe " + col.upgrade_level + " · Kolonie zuletzt im Spiel geöffnet " + upd + "</div>";
+  h += "<div class='muted' style='margin-top:10px'>" + esc(sys.name) + " · Command Center Stufe " + col.upgrade_level + " · Kolonie zuletzt im Spiel geöffnet " + upd + "</div>";
 
   h += "<h3>Extraktoren</h3>";
   if (!a.ext.length) h += "<div class='muted'>Keine Extraktoren vorhanden.</div>";
@@ -335,7 +429,6 @@ function planetHtml(pl, a, now, w) {
       "<span class='" + ec + "'>" + fmt(e.ms) + "</span></div><div class='bar'><i class='" + ec + "' style='width:" + pct + "%'></i></div></div>";
   });
 
-  const facNames = Object.keys(a.fac);
   if (facNames.length) {
     h += "<h3>Fabriken</h3><div class='chips'>";
     facNames.forEach(n => { h += "<span class='chip'>" + a.fac[n].n + "× " + esc(n) + (a.fac[n].cycle ? " · " + fmtDur(a.fac[n].cycle) : "") + "</span>"; });
@@ -362,7 +455,7 @@ function planetHtml(pl, a, now, w) {
   }
 
   const k = a.counts;
-  h += "<h3>Strukturen</h3><div class='muted'>" + [
+  h += "<h3>Installationen</h3><div class='muted'>" + [
     k.extractor + " Extraktoren", k.factory + " Fabriken", k.launchpad + " Launchpads", k.storage + " Lager",
     k.other ? k.other + " sonstige" : null, (pl.d.links || []).length + " Verbindungen"
   ].filter(Boolean).join(" · ") + "</div>";
@@ -419,13 +512,14 @@ async function load() {
       (d.routes || []).forEach(r => typeIds.push(r.content_type_id));
     });
 
-    $("status").textContent = "Lade Namen und Details ...";
+    $("status").textContent = "Lade Namen und Symbole ...";
     await Promise.all([
       ensure("types", typeIds, i => "/universe/types/" + i + "/", j => ({ name:j.name, volume:j.volume || 0, capacity:j.capacity || 0 })),
       ensure("systems", cols.map(x => x.solar_system_id), i => "/universe/systems/" + i + "/", j => ({ name:j.name, sec:j.security_status })),
       ensure("planets", cols.map(x => x.planet_id), i => "/universe/planets/" + i + "/", j => ({ name:j.name })),
       ensure("schematics", schemIds, i => "/universe/schematics/" + i + "/", j => ({ name:j.schematic_name, cycle:j.cycle_time }))
     ]);
+    await ensureNames([...new Set(schemIds)].map(i => CACHE.schematics[i] && CACHE.schematics[i].name));
 
     STATE = { planets: cols.map((col, i) => ({ id:col.planet_id, col, d:details[i] })) };
     render();
@@ -445,6 +539,7 @@ $("notify").onclick = () => { if ("Notification" in window) Notification.request
 $("logout").onclick = () => { store("tok", null); location.reload(); };
 $("warnh").onchange = () => { store("warnh", $("warnh").value); render(); checkAlerts(); };
 $("sort").onchange = () => { store("sort", $("sort").value); render(); };
+$("theme").onchange = () => { store("theme", $("theme").value); applyTheme(); };
 $("only").onchange = () => { store("only", $("only").checked ? "1" : "0"); render(); };
 $("list").addEventListener("toggle", e => {
   const pid = e.target.dataset && e.target.dataset.pid;
